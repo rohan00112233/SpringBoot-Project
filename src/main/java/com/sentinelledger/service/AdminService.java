@@ -32,10 +32,10 @@ public class AdminService {
             throw new IllegalArgumentException("A customer login already exists for this account");
         String code=Base64.getUrlEncoder().withoutPadding().encodeToString(random.generateSeed(32));
         String hash=AuthService.hash(code);
-        CustomerInvitation invitation=invitations.findByTokenHash(hash).orElse(null);
-        invitations.findByAccountIdAndUsedFalse(accountId).ifPresent(CustomerInvitation::markUsed);
         LocalDateTime expires=LocalDateTime.now().plusHours(24);
-        invitations.save(new CustomerInvitation(hash, account, expires));
+        CustomerInvitation existing=invitations.findByAccountIdAndUsedFalse(accountId).orElse(null);
+        if (existing==null) invitations.save(new CustomerInvitation(hash, account, expires));
+        else existing.renew(hash, expires);
         return new InvitationResponse(accountId, account.getAccountNumber(), code, expires);
     }
 
