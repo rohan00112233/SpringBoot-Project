@@ -1,0 +1,705 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sentinel Ledger | Fintech Dashboard</title>
+
+<style>
+:root {
+    --navy: #101a30;
+    --navy-light: #1b2944;
+    --blue: #4776e6;
+    --bg: #f4f6fb;
+    --white: #ffffff;
+    --text: #202b40;
+    --muted: #8290a5;
+    --border: #e8edf5;
+    --green: #15966b;
+    --red: #dc5252;
+}
+
+* { box-sizing: border-box; }
+
+body {
+    margin: 0;
+    font-family: "Segoe UI", Arial, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+}
+
+.layout { display: flex; min-height: 100vh; }
+
+.sidebar {
+    width: 245px;
+    background: var(--navy);
+    color: white;
+    padding: 28px 18px;
+    flex-shrink: 0;
+}
+
+.brand {
+    font-size: 21px;
+    font-weight: 700;
+    margin: 0 0 42px 8px;
+}
+
+.brand span { color: #76a0ff; }
+
+.nav-label {
+    color: #8290a5;
+    font-size: 11px;
+    letter-spacing: 1.5px;
+    margin: 25px 10px 12px;
+}
+
+.nav-btn {
+    display: block;
+    width: 100%;
+    border: 0;
+    background: transparent;
+    color: #b9c4d6;
+    text-align: left;
+    padding: 13px 14px;
+    margin: 5px 0;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 14px;
+}
+
+.nav-btn:hover, .nav-btn.active {
+    background: var(--navy-light);
+    color: white;
+}
+
+.main { flex: 1; min-width: 0; }
+
+.topbar {
+    height: 76px;
+    background: white;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 34px;
+}
+
+.topbar h2 { font-size: 19px; margin: 0; }
+
+.profile {
+    font-size: 13px;
+    color: var(--muted);
+}
+
+.content { padding: 30px 34px; max-width: 1450px; margin: auto; }
+
+.welcome {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 25px;
+    gap: 15px;
+}
+
+.welcome h1 { font-size: 25px; margin: 0 0 7px; }
+.welcome p { color: var(--muted); margin: 0; font-size: 14px; }
+
+.stats {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 18px;
+    margin-bottom: 25px;
+}
+
+.stat, .panel {
+    background: white;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 23px;
+}
+
+.stat-label { color: var(--muted); font-size: 13px; }
+.stat-value { font-size: 27px; font-weight: 700; margin-top: 12px; }
+.stat-note { color: var(--green); font-size: 12px; margin-top: 8px; }
+
+.panel { margin-bottom: 22px; }
+.panel-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 20px;
+}
+
+.panel-header h3 { margin: 0; font-size: 16px; }
+
+button, input { font: inherit; }
+
+.primary-btn {
+    background: var(--blue);
+    color: white;
+    border: none;
+    padding: 11px 17px;
+    border-radius: 7px;
+    cursor: pointer;
+    font-size: 13px;
+}
+
+.primary-btn:hover { opacity: .9; }
+.secondary-btn {
+    background: #edf2ff;
+    color: var(--blue);
+    border: none;
+    padding: 10px 15px;
+    border-radius: 7px;
+    cursor: pointer;
+}
+
+.form-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 17px;
+}
+
+.field { display: flex; flex-direction: column; gap: 7px; }
+.field label { font-size: 13px; font-weight: 600; }
+
+.field input {
+    width: 100%;
+    padding: 12px;
+    border: 1px solid #dce3ee;
+    border-radius: 7px;
+    outline: none;
+}
+
+.field input:focus { border-color: var(--blue); }
+
+.form-actions { margin-top: 19px; }
+
+.table-wrap { overflow-x: auto; }
+
+table {
+    border-collapse: collapse;
+    width: 100%;
+    min-width: 570px;
+    font-size: 13px;
+}
+
+th {
+    background: #f7f9fc;
+    color: var(--muted);
+    font-weight: 600;
+    text-align: left;
+}
+
+th, td {
+    padding: 14px 12px;
+    border-bottom: 1px solid var(--border);
+}
+
+td { color: #39465b; }
+
+.status {
+    display: inline-block;
+    padding: 5px 9px;
+    border-radius: 20px;
+    font-size: 11px;
+    background: #e6f7ef;
+    color: var(--green);
+}
+
+.empty { text-align: center; color: var(--muted); padding: 25px; }
+
+.notice {
+    display: none;
+    padding: 13px 15px;
+    margin-bottom: 18px;
+    border-radius: 8px;
+    font-size: 13px;
+}
+
+.notice.success { display: block; background: #e6f7ef; color: #08754f; }
+.notice.error { display: block; background: #fff0f0; color: #b83232; }
+
+.section { display: none; }
+.section.active { display: block; }
+
+.transfer-note {
+    background: #f0f4ff;
+    color: #405d9a;
+    padding: 13px;
+    border-radius: 8px;
+    font-size: 12px;
+    margin-bottom: 20px;
+}
+
+@media(max-width: 850px) {
+    .sidebar { width: 190px; }
+    .content { padding: 22px 18px; }
+    .stats { grid-template-columns: 1fr; }
+}
+
+@media(max-width: 600px) {
+    .layout { display: block; }
+    .sidebar { width: 100%; padding: 15px; }
+    .brand { margin: 0 0 15px; }
+    .nav-label { display: none; }
+    .nav-btn { display: inline-block; width: auto; margin: 2px; padding: 10px; }
+    .topbar { padding: 0 18px; }
+    .content { padding: 20px 13px; }
+    .form-grid { grid-template-columns: 1fr; }
+}
+</style>
+</head>
+
+<body>
+<div class="layout">
+
+<aside class="sidebar">
+    <div class="brand">◈ SENTINEL <span>LEDGER</span></div>
+    <div class="nav-label">MAIN MENU</div>
+
+    <button class="nav-btn active" data-page="overview">▦ &nbsp; Overview</button>
+    <button class="nav-btn" data-page="accounts">▣ &nbsp; Accounts</button>
+    <button class="nav-btn" data-page="transfer">⇄ &nbsp; Transfer Money</button>
+    <button class="nav-btn" data-page="transactions">▤ &nbsp; Transactions</button>
+
+    <div class="nav-label">SYSTEM</div>
+    <button class="nav-btn" onclick="loadData()">↻ &nbsp; Refresh Data</button>
+</aside>
+
+<main class="main">
+
+<header class="topbar">
+    <h2 id="pageTitle">Overview</h2>
+    <div class="profile">● &nbsp; Admin Dashboard</div>
+</header>
+
+<div class="content">
+<div id="notice" class="notice"></div>
+
+<!-- OVERVIEW -->
+<section id="overview" class="section active">
+    <div class="welcome">
+        <div>
+            <h1>Dashboard Overview</h1>
+            <p>Monitor your financial operations in real time.</p>
+        </div>
+        <button class="secondary-btn" onclick="loadData()">↻ Refresh</button>
+    </div>
+
+    <div class="stats">
+        <div class="stat">
+            <div class="stat-label">Total Accounts</div>
+            <div class="stat-value" id="accountCount">0</div>
+            <div class="stat-note">Registered accounts</div>
+        </div>
+        <div class="stat">
+            <div class="stat-label">Total Account Balances</div>
+            <div class="stat-value" id="totalBalance">₹0.00</div>
+            <div class="stat-note">Combined account balances</div>
+        </div>
+        <div class="stat">
+            <div class="stat-label">Total Transactions</div>
+            <div class="stat-value" id="transactionCount">0</div>
+            <div class="stat-note">Recorded transactions</div>
+        </div>
+    </div>
+
+    <div class="panel">
+        <div class="panel-header">
+            <h3>Recent Transactions</h3>
+            <button class="secondary-btn" onclick="showPage('transactions')">View All</button>
+        </div>
+        <div class="table-wrap">
+            <table>
+                <thead>
+                <tr>
+                    <th>Reference</th>
+                    <th>Sender</th>
+                    <th>Receiver</th>
+                    <th>Amount</th>
+                    <th>Status</th>
+                </tr>
+                </thead>
+                <tbody id="recentTransactions">
+                    <tr><td colspan="5" class="empty">Loading transactions...</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</section>
+
+<!-- ACCOUNTS -->
+<section id="accounts" class="section">
+    <div class="welcome">
+        <div>
+            <h1>Account Management</h1>
+            <p>Create and view registered bank accounts.</p>
+        </div>
+    </div>
+
+    <div class="panel">
+        <div class="panel-header"><h3>Create New Account</h3></div>
+
+        <form id="accountForm">
+            <div class="form-grid">
+                <div class="field">
+                    <label>Account Holder Name</label>
+                    <input id="holderName" required placeholder="Enter full name">
+                </div>
+                <div class="field">
+                    <label>Account Number</label>
+                    <input id="accountNumber" required placeholder="Enter unique account number">
+                </div>
+                <div class="field">
+                    <label>Opening Balance (₹)</label>
+                    <input id="openingBalance" type="number" min="0" step="0.01" required placeholder="10000">
+                </div>
+            </div>
+            <div class="form-actions">
+                <button class="primary-btn" type="submit">+ Create Account</button>
+            </div>
+        </form>
+    </div>
+
+    <div class="panel">
+        <div class="panel-header"><h3>Registered Accounts</h3></div>
+        <div class="table-wrap">
+            <table>
+                <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Account Holder</th>
+                    <th>Account Number</th>
+                    <th>Balance</th>
+                </tr>
+                </thead>
+                <tbody id="accountsTable">
+                    <tr><td colspan="4" class="empty">Loading accounts...</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</section>
+
+<!-- TRANSFER -->
+<section id="transfer" class="section">
+    <div class="welcome">
+        <div>
+            <h1>Transfer Money</h1>
+            <p>Transfer funds securely between registered accounts.</p>
+        </div>
+    </div>
+
+    <div class="panel">
+        <div class="panel-header"><h3>New Fund Transfer</h3></div>
+
+        <div class="transfer-note">
+            Transfers are processed by the existing Sentinel Ledger service.
+            Fraud detection, balance validation and double-entry ledger recording
+            are handled by the backend.
+        </div>
+
+        <form id="transferForm">
+            <div class="form-grid">
+                <div class="field">
+                    <label>Sender Account</label>
+                    <select id="senderAccount" required>
+                        <option value="">Select sender account</option>
+                    </select>
+                </div>
+                <div class="field">
+                    <label>Receiver Account</label>
+                    <select id="receiverAccount" required>
+                        <option value="">Select receiver account</option>
+                    </select>
+                </div>
+                <div class="field">
+                    <label>Transfer Amount (₹)</label>
+                    <input id="transferAmount" type="number" min="0.01" step="0.01" required placeholder="500.00">
+                </div>
+            </div>
+
+            <div class="form-actions">
+                <button class="primary-btn" type="submit">⇄ Transfer Money</button>
+            </div>
+        </form>
+    </div>
+</section>
+
+<!-- TRANSACTIONS -->
+<section id="transactions" class="section">
+    <div class="welcome">
+        <div>
+            <h1>Transaction History</h1>
+            <p>Review all recorded financial transactions.</p>
+        </div>
+        <button class="secondary-btn" onclick="loadTransactions()">↻ Refresh</button>
+    </div>
+
+    <div class="panel">
+        <div class="table-wrap">
+            <table>
+                <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Reference</th>
+                    <th>Sender ID</th>
+                    <th>Receiver ID</th>
+                    <th>Amount</th>
+                    <th>Type</th>
+                    <th>Status</th>
+                </tr>
+                </thead>
+                <tbody id="transactionsTable">
+                    <tr><td colspan="7" class="empty">Loading transactions...</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</section>
+
+</div>
+</main>
+</div>
+
+<script>
+const API = "/api";
+
+let accounts = [];
+let transactions = [];
+
+function money(value) {
+    return Number(value || 0).toLocaleString("en-IN", {
+        style: "currency",
+        currency: "INR",
+        minimumFractionDigits: 2
+    });
+}
+
+function safe(value) {
+    const element = document.createElement("span");
+    element.textContent = value == null ? "" : String(value);
+    return element.innerHTML;
+}
+
+function notify(message, type) {
+    const box = document.getElementById("notice");
+    box.className = "notice " + type;
+    box.textContent = message;
+    window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+async function request(url, options = {}) {
+    const response = await fetch(API + url, {
+        ...options,
+        headers: {
+            "Content-Type": "application/json",
+            ...(options.headers || {})
+        }
+    });
+
+    if (!response.ok) {
+        const body = await response.text();
+        let message = body;
+
+        try {
+            const data = JSON.parse(body);
+            message = data.message || data.error || body;
+        } catch (_) {}
+
+        throw new Error(message || "Request failed: " + response.status);
+    }
+
+    if (response.status === 204) return null;
+
+    return response.json();
+}
+
+function showPage(page) {
+    document.querySelectorAll(".section").forEach(section => {
+        section.classList.remove("active");
+    });
+
+    document.getElementById(page).classList.add("active");
+
+    document.querySelectorAll(".nav-btn[data-page]").forEach(button => {
+        button.classList.toggle("active", button.dataset.page === page);
+    });
+
+    const titles = {
+        overview: "Overview",
+        accounts: "Account Management",
+        transfer: "Money Transfer",
+        transactions: "Transaction History"
+    };
+
+    document.getElementById("pageTitle").textContent = titles[page];
+}
+
+document.querySelectorAll(".nav-btn[data-page]").forEach(button => {
+    button.addEventListener("click", () => showPage(button.dataset.page));
+});
+
+async function loadAccounts() {
+    accounts = await request("/accounts");
+
+    document.getElementById("accountCount").textContent = accounts.length;
+
+    const total = accounts.reduce(
+        (sum, account) => sum + Number(account.balance || 0), 0
+    );
+
+    document.getElementById("totalBalance").textContent = money(total);
+
+    const table = document.getElementById("accountsTable");
+
+    if (accounts.length === 0) {
+        table.innerHTML = '<tr><td colspan="4" class="empty">No accounts found. Create your first account.</td></tr>';
+    } else {
+        table.innerHTML = accounts.map(account => `
+            <tr>
+                <td>${safe(account.id)}</td>
+                <td>${safe(account.accountHolderName)}</td>
+                <td>${safe(account.accountNumber)}</td>
+                <td><strong>${money(account.balance)}</strong></td>
+            </tr>
+        `).join("");
+    }
+
+    const options = accounts.map(account => `
+        <option value="${safe(account.id)}">
+            ${safe(account.accountHolderName)} — ${safe(account.accountNumber)} (ID: ${safe(account.id)})
+        </option>
+    `).join("");
+
+    document.getElementById("senderAccount").innerHTML =
+        '<option value="">Select sender account</option>' + options;
+
+    document.getElementById("receiverAccount").innerHTML =
+        '<option value="">Select receiver account</option>' + options;
+}
+
+async function loadTransactions() {
+    transactions = await request("/transactions");
+
+    document.getElementById("transactionCount").textContent = transactions.length;
+
+    const rows = transactions.slice().reverse();
+
+    const table = document.getElementById("transactionsTable");
+
+    if (rows.length === 0) {
+        table.innerHTML = '<tr><td colspan="7" class="empty">No transactions recorded yet.</td></tr>';
+    } else {
+        table.innerHTML = rows.map(transaction => `
+            <tr>
+                <td>${safe(transaction.id)}</td>
+                <td>${safe(transaction.transactionReference)}</td>
+                <td>${safe(transaction.senderAccountId)}</td>
+                <td>${safe(transaction.receiverAccountId)}</td>
+                <td><strong>${money(transaction.amount)}</strong></td>
+                <td>${safe(transaction.transactionType)}</td>
+                <td><span class="status">${safe(transaction.status)}</span></td>
+            </tr>
+        `).join("");
+    }
+
+    const recent = document.getElementById("recentTransactions");
+    const latest = rows.slice(0, 5);
+
+    recent.innerHTML = latest.length ? latest.map(transaction => `
+        <tr>
+            <td>${safe(transaction.transactionReference)}</td>
+            <td>${safe(transaction.senderAccountId)}</td>
+            <td>${safe(transaction.receiverAccountId)}</td>
+            <td>${money(transaction.amount)}</td>
+            <td><span class="status">${safe(transaction.status)}</span></td>
+        </tr>
+    `).join("") :
+    '<tr><td colspan="5" class="empty">No transactions yet.</td></tr>';
+}
+
+async function loadData() {
+    try {
+        await Promise.all([loadAccounts(), loadTransactions()]);
+    } catch (error) {
+        notify("Unable to load dashboard data: " + error.message, "error");
+    }
+}
+
+document.getElementById("accountForm").addEventListener("submit", async event => {
+    event.preventDefault();
+
+    const account = {
+        accountHolderName: document.getElementById("holderName").value.trim(),
+        accountNumber: document.getElementById("accountNumber").value.trim(),
+        balance: Number(document.getElementById("openingBalance").value)
+    };
+
+    try {
+        await request("/accounts", {
+            method: "POST",
+            body: JSON.stringify(account)
+        });
+
+        event.target.reset();
+        notify("Account created successfully.", "success");
+        await loadData();
+
+    } catch (error) {
+        notify("Account creation failed: " + error.message, "error");
+    }
+});
+
+document.getElementById("transferForm").addEventListener("submit", async event => {
+    event.preventDefault();
+
+    const senderId = Number(document.getElementById("senderAccount").value);
+    const receiverId = Number(document.getElementById("receiverAccount").value);
+    const amount = Number(document.getElementById("transferAmount").value);
+
+    if (senderId === receiverId) {
+        notify("Sender and receiver accounts must be different.", "error");
+        return;
+    }
+
+    if (amount <= 0 || !Number.isFinite(amount)) {
+        notify("Enter a valid transfer amount.", "error");
+        return;
+    }
+
+    const transaction = {
+        senderAccountId: senderId,
+        receiverAccountId: receiverId,
+        amount: amount,
+        transactionType: "TRANSFER"
+    };
+
+    try {
+        const result = await request("/transactions", {
+            method: "POST",
+            body: JSON.stringify(transaction)
+        });
+
+        event.target.reset();
+
+        notify(
+            "Transfer successful! Reference: " + result.transactionReference,
+            "success"
+        );
+
+        await loadData();
+
+    } catch (error) {
+        notify("Transfer failed: " + error.message, "error");
+    }
+});
+
+loadData();
+</script>
+
+</body>
+</html>
