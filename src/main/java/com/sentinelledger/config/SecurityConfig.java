@@ -58,8 +58,11 @@ public class SecurityConfig {
                 .logoutSuccessHandler((request, response, authentication) -> response.setStatus(HttpServletResponse.SC_NO_CONTENT)))
             .exceptionHandling(ex -> ex
                 .authenticationEntryPoint((request, response, exception) -> {
-                    if (request.getRequestURI().startsWith("/api/")) {
+                    String uri = request.getRequestURI();
+                    if (uri.startsWith("/api/")) {
                         response.sendError(HttpServletResponse.SC_UNAUTHORIZED);
+                    } else if (uri.startsWith("/customer/") || uri.equals("/customer-dashboard.html")) {
+                        response.sendRedirect("/customer/login");
                     } else {
                         response.sendRedirect("/admin/login");
                     }
