@@ -33,8 +33,7 @@ public class AdminService {
         String code=Base64.getUrlEncoder().withoutPadding().encodeToString(random.generateSeed(32));
         String hash=AuthService.hash(code);
         CustomerInvitation invitation=invitations.findByTokenHash(hash).orElse(null);
-        if (invitations.existsByAccountIdAndUsedFalse(accountId))
-            throw new IllegalArgumentException("An unused invitation already exists for this account");
+        invitations.findByAccountIdAndUsedFalse(accountId).ifPresent(CustomerInvitation::markUsed);
         LocalDateTime expires=LocalDateTime.now().plusHours(24);
         invitations.save(new CustomerInvitation(hash, account, expires));
         return new InvitationResponse(accountId, account.getAccountNumber(), code, expires);
