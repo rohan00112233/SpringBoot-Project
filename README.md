@@ -286,3 +286,65 @@ Centralized exception handling covers:
 GitHub: [rohan00112233](https://github.com/rohan00112233)
 
 Project Repository: [SpringBoot-Project](https://github.com/rohan00112233/SpringBoot-Project)
+
+
+---
+
+## Separate Admin and Customer Portals (feature branch)
+
+This branch adds session-based Spring Security authentication while preserving the existing account, transfer and double-entry ledger services.
+
+### Portal routes
+
+- Admin login: `/admin/login`
+- Admin dashboard: `/admin/dashboard`
+- Customer login: `/customer/login`
+- Customer registration: `/customer/register`
+- Customer dashboard: `/customer/dashboard`
+- Health check: `/api/health`
+
+The existing account, transaction and ledger APIs are restricted to ADMIN. Customer endpoints derive the linked bank account from the authenticated principal and do not accept a sender account ID from the browser.
+
+### First admin account
+
+Before deploying this branch, configure these environment variables in Render:
+
+- `APP_ADMIN_USERNAME`: administrator email / username
+- `APP_ADMIN_PASSWORD`: unique password of at least 12 characters
+
+The application creates the initial ADMIN user if that username does not exist. The password is stored as a BCrypt hash. Do not put either value in source control, README files, or application properties. If the configured username already belongs to a CUSTOMER, startup fails rather than silently changing its role.
+
+### Customer onboarding
+
+1. An administrator creates a bank account in Account Management.
+2. The administrator chooses **Invite customer** beside that account.
+3. The backend generates a one-time activation code, stores only its SHA-256 hash, and returns the code once. It expires after 24 hours.
+4. The administrator securely shares the code with the account holder.
+5. The customer completes registration at `/customer/register` using their email, password and activation code.
+
+An invitation can be renewed by an administrator before it is used. A bank account can be linked to only one customer login. Customers cannot create bank accounts or directly update balances.
+
+### Security and data handling
+
+- Passwords use BCrypt.
+- Browser sessions use Spring Security and CSRF protection.
+- Admin and customer pages and APIs have separate role restrictions.
+- Customer transfers use the existing transaction service, balance checks, account locks and double-entry ledger.
+- Transfers above ₹50,000 are rejected and recorded as persistent fraud alerts for administrator review.
+- The new entities add tables and foreign keys through the existing Hibernate schema-update configuration. Existing account, transaction and ledger rows are not intentionally deleted or rewritten. Take a database backup before deploying schema changes.
+
+### Local testing
+
+The test profile uses an isolated in-memory H2 database:
+
+```bash
+./mvnw test
+```
+
+On Windows:
+
+```cmd
+mvnw.cmd test
+```
+
+Do not point the test profile at the production Render database.
