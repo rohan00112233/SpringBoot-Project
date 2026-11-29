@@ -21,6 +21,7 @@ public class CustomerService {
         this.users=users; this.accounts=accounts; this.transactions=transactions; this.transactionService=transactionService;
     }
 
+    @Transactional(readOnly = true)
     public CustomerDashboardResponse dashboard(String username) {
         AppUser user = customer(username);
         Account account = user.getAccount();
