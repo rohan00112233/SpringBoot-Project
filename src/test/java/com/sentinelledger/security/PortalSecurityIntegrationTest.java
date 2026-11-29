@@ -1,6 +1,9 @@
 package com.sentinelledger.security;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 import java.math.BigDecimal;
@@ -15,6 +18,9 @@ import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 import com.sentinelledger.entity.*;
 import com.sentinelledger.repository.*;
+import com.sentinelledger.service.AdminService;
+import com.sentinelledger.service.AuthService;
+import com.sentinelledger.dto.CustomerRegistrationRequest;
 
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -24,14 +30,16 @@ class PortalSecurityIntegrationTest {
     @Autowired AccountRepository accounts;
     @Autowired AppUserRepository users;
     @Autowired PasswordEncoder encoder;
-    private Account customerAccount;
+    @Autowired AdminService adminService;
+    @Autowired AuthService authService;
+    private Account customerAccount;\n    private Account otherAccount;
 
     @BeforeEach
     void setup() {
         users.deleteAll();
         accounts.deleteAll();
         customerAccount=accounts.saveAndFlush(new Account("Test Customer","SEC10001",new BigDecimal("2500.00")));
-        accounts.saveAndFlush(new Account("Other Customer","SEC10002",new BigDecimal("500.00")));
+        otherAccount=accounts.saveAndFlush(new Account("Other Customer","SEC10002",new BigDecimal("500.00")));
         users.saveAndFlush(new AppUser("customer@example.com",encoder.encode("StrongPassword123"),AppRole.CUSTOMER,customerAccount));
     }
 
@@ -68,4 +76,26 @@ class PortalSecurityIntegrationTest {
     void customerCannotAccessAdminEndpoints() throws Exception {
         mvc.perform(get("/api/admin/customers")).andExpect(status().isForbidden());
     }
+    @Test
+    @WithMockUser(username="customer@example.com",roles="CUSTOMER")
+    void customerTransferUsesTheAuthenticatedCustomerAccount() throws Exception {
+        mvc.perform(post("/api/customer/transfers").with(csrf())
+                .contentType("application/json")
+                .content("{\"receiverAccountNumber\":\"SEC10002\",\"amount\":100.00}"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.senderAccountId").value(customerAccount.getId()))
+            .andExpect(jsonPath("$.receiverAccountId").value(otherAccount.getId()));
+    }
+
+    @Test
+    void registrationRequiresAnAdminIssuedSingleUseInvitation() {
+        var invitation=adminService.invite(otherAccount.getId());
+        authService.register(new CustomerRegistrationRequest(
+                "new.customer@example.com","VeryStrongPassword123",invitation.activationCode()));
+        org.junit.jupiter.api.Assertions.assertTrue(users.existsByUsernameIgnoreCase("new.customer@example.com"));
+        org.junit.jupiter.api.Assertions.assertThrows(IllegalArgumentException.class,
+                () -> authService.register(new CustomerRegistrationRequest(
+                        "second.email@example.com","VeryStrongPassword123",invitation.activationCode())));
+    }
+
 }
