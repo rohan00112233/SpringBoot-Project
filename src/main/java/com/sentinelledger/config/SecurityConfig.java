@@ -34,9 +34,10 @@ public class SecurityConfig {
                 .requestMatchers("/", "/admin/login", "/customer/login", "/customer/register",
                         "/admin-login.html", "/customer-login.html", "/customer-register.html",
                         "/api/health", "/api/auth/csrf", "/api/auth/register", "/error").permitAll()
-                .requestMatchers("/api/admin/**", "/api/accounts/**", "/api/transactions/**", "/api/ledger/**",
+                .requestMatchers("/api/admin/**", "/api/accounts", "/api/accounts/**",
+                        "/api/transactions", "/api/transactions/**", "/api/ledger", "/api/ledger/**",
                         "/index.html", "/admin/dashboard").hasRole("ADMIN")
-                .requestMatchers("/api/customer/**", "/customer/dashboard").hasRole("CUSTOMER")
+                .requestMatchers("/api/customer/**", "/customer/dashboard", "/customer-dashboard.html").hasRole("CUSTOMER")
                 .anyRequest().authenticated())
             .formLogin(form -> form
                 .loginPage("/admin/login")
