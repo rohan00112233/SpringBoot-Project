@@ -49,6 +49,7 @@ class PortalSecurityIntegrationTest {
         customerAccount=accounts.saveAndFlush(new Account("Test Customer","SEC10001",new BigDecimal("2500.00")));
         otherAccount=accounts.saveAndFlush(new Account("Other Customer","SEC10002",new BigDecimal("500.00")));
         users.saveAndFlush(new AppUser("customer@example.com",encoder.encode("StrongPassword123"),AppRole.CUSTOMER,customerAccount));
+        users.saveAndFlush(new AppUser("admin@example.com",encoder.encode("AdminPassword12345"),AppRole.ADMIN,null));
     }
 
     @Test
@@ -104,6 +105,24 @@ class PortalSecurityIntegrationTest {
         org.junit.jupiter.api.Assertions.assertThrows(IllegalArgumentException.class,
                 () -> authService.register(new CustomerRegistrationRequest(
                         "second.email@example.com","VeryStrongPassword123",invitation.activationCode())));
+    }
+
+    @Test
+    void customerLoginRedirectsToCustomerPortal() throws Exception {
+        mvc.perform(post("/api/auth/login").with(csrf())
+                .param("username","customer@example.com")
+                .param("password","StrongPassword123"))
+            .andExpect(status().is3xxRedirection())
+            .andExpect(header().string("Location","/customer/dashboard"));
+    }
+
+    @Test
+    void adminLoginRedirectsToAdminPortal() throws Exception {
+        mvc.perform(post("/api/auth/login").with(csrf())
+                .param("username","admin@example.com")
+                .param("password","AdminPassword12345"))
+            .andExpect(status().is3xxRedirection())
+            .andExpect(header().string("Location","/admin/dashboard"));
     }
 
 }
