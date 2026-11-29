@@ -125,4 +125,18 @@ class PortalSecurityIntegrationTest {
             .andExpect(header().string("Location","/admin/dashboard"));
     }
 
+    @Test
+    void anonymousCustomerPageRedirectsToCustomerLogin() throws Exception {
+        mvc.perform(get("/customer/dashboard"))
+            .andExpect(status().is3xxRedirection())
+            .andExpect(header().string("Location","/customer/login"));
+    }
+
+    @Test
+    void anonymousAdminPageRedirectsToAdminLogin() throws Exception {
+        mvc.perform(get("/admin/dashboard"))
+            .andExpect(status().is3xxRedirection())
+            .andExpect(header().string("Location","/admin/login"));
+    }
+
 }
