@@ -40,6 +40,7 @@ public class AdminService {
         return new InvitationResponse(accountId, account.getAccountNumber(), code, expires);
     }
 
+    @Transactional(readOnly = true)
     public List<CustomerAccountResponse> customers() {
         return users.findAll().stream().filter(u -> u.getRole()==AppRole.CUSTOMER && u.getAccount()!=null)
                 .map(u -> new CustomerAccountResponse(u.getAccount().getId(),
