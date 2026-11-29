@@ -24,6 +24,8 @@ import com.sentinelledger.repository.AccountRepository;
 import com.sentinelledger.repository.TransactionRepository;
 import com.sentinelledger.repository.LedgerEntryRepository;
 import com.sentinelledger.repository.FraudAlertRepository;
+import com.sentinelledger.repository.AppUserRepository;
+import com.sentinelledger.repository.CustomerInvitationRepository;
 
 @SpringBootTest
 @ActiveProfiles("test")
@@ -44,6 +46,12 @@ class TransactionServiceIntegrationTest {
     @Autowired
     private FraudAlertRepository fraudAlertRepository;
 
+    @Autowired
+    private AppUserRepository appUserRepository;
+
+    @Autowired
+    private CustomerInvitationRepository customerInvitationRepository;
+
     private Account sender;
     private Account receiver;
 
@@ -52,6 +60,8 @@ class TransactionServiceIntegrationTest {
         // Clear test data in foreign-key order.
         ledgerEntryRepository.deleteAll();
         fraudAlertRepository.deleteAll();
+        customerInvitationRepository.deleteAll();
+        appUserRepository.deleteAll();
         transactionRepository.deleteAll();
         accountRepository.deleteAll();
 
