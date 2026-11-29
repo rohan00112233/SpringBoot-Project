@@ -3,7 +3,6 @@ package com.sentinelledger.security;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 import java.math.BigDecimal;
@@ -32,10 +31,19 @@ class PortalSecurityIntegrationTest {
     @Autowired PasswordEncoder encoder;
     @Autowired AdminService adminService;
     @Autowired AuthService authService;
-    private Account customerAccount;\n    private Account otherAccount;
+    @Autowired CustomerInvitationRepository invitations;
+    @Autowired LedgerEntryRepository ledgerEntries;
+    @Autowired TransactionRepository transactions;
+    @Autowired FraudAlertRepository fraudAlerts;
+    private Account customerAccount;
+    private Account otherAccount;
 
     @BeforeEach
     void setup() {
+        ledgerEntries.deleteAll();
+        transactions.deleteAll();
+        fraudAlerts.deleteAll();
+        invitations.deleteAll();
         users.deleteAll();
         accounts.deleteAll();
         customerAccount=accounts.saveAndFlush(new Account("Test Customer","SEC10001",new BigDecimal("2500.00")));
