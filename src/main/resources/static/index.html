@@ -509,18 +509,25 @@ function notify(message, type) {
     window.scrollTo({ top: 0, behavior: "smooth" });
 }
 
-function getCookie(name) {
-    return document.cookie.split("; ").find(item => item.startsWith(name + "="))?.split("=").slice(1).join("=") || "";
+let csrfState = null;
+
+async function csrf() {
+    const response = await fetch(API + "/auth/csrf", {credentials: "same-origin"});
+    if (!response.ok) throw new Error("Unable to initialize secure request");
+    csrfState = await response.json();
+    return csrfState;
 }
 
 async function request(url, options = {}) {
+    const method = (options.method || "GET").toUpperCase();
+    const headers = {"Content-Type": "application/json", ...(options.headers || {})};
+    if (method !== "GET" && method !== "HEAD") {
+        const token = csrfState || await csrf();
+        headers[token.headerName] = token.token;
+    }
     const response = await fetch(API + url, {
         ...options,
-        headers: {
-            "Content-Type": "application/json",
-            ...(options.headers || {}),
-            ...(options.method && options.method !== "GET" ? {"X-XSRF-TOKEN": decodeURIComponent(getCookie("XSRF-TOKEN"))} : {})
-        }
+        headers
     });
 
     if (!response.ok) {
@@ -679,7 +686,7 @@ async function logout() {
 
 async function loadData() {
     try {
-        await request("/auth/csrf");
+        await csrf();
         await Promise.all([loadAccounts(), loadTransactions(), loadCustomers(), loadFraudAlerts()]);
     } catch (error) {
         notify("Unable to load dashboard data: " + error.message, "error");
