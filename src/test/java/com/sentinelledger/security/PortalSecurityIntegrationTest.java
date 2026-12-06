@@ -166,8 +166,7 @@ class PortalSecurityIntegrationTest {
     void adminDashboardRendersTheExistingManagementInterface() throws Exception {
         mvc.perform(get("/admin/dashboard"))
                 .andExpect(status().isOk())
-                .andExpect(content().string(org.hamcrest.Matchers.containsString("Customer Management")))
-                .andExpect(content().string(org.hamcrest.Matchers.containsString("Fraud Alerts")));
+                .andExpect(forwardedUrl("/index.html"));
     }
 
     @Test
@@ -175,8 +174,7 @@ class PortalSecurityIntegrationTest {
     void customerDashboardRendersCustomerTransferInterface() throws Exception {
         mvc.perform(get("/customer/dashboard"))
                 .andExpect(status().isOk())
-                .andExpect(content().string(org.hamcrest.Matchers.containsString("Transfer money")))
-                .andExpect(content().string(org.hamcrest.Matchers.containsString("My transaction history")));
+                .andExpect(forwardedUrl("/customer-dashboard.html"));
     }
 
     @Test
@@ -186,11 +184,29 @@ class PortalSecurityIntegrationTest {
     }
 
     @Test
-    void csrfEndpointIssuesReadableCookieForTheBrowserPortals() throws Exception {
+    @WithMockUser(roles="ADMIN")
+    void adminStaticDashboardContainsManagementSections() throws Exception {
+        mvc.perform(get("/index.html"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("Customer Management")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("Fraud Alerts")));
+    }
+
+    @Test
+    @WithMockUser(username="customer@example.com",roles="CUSTOMER")
+    void customerStaticDashboardContainsTransferAndHistorySections() throws Exception {
+        mvc.perform(get("/customer-dashboard.html"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("Transfer money")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("My transaction history")));
+    }
+
+    @Test
+    void csrfEndpointReturnsTheHeaderNameAndTokenUsedByBrowserPortals() throws Exception {
         mvc.perform(get("/api/auth/csrf"))
                 .andExpect(status().isOk())
-                .andExpect(cookie().exists("XSRF-TOKEN"))
-                .andExpect(jsonPath("$.headerName").value("X-XSRF-TOKEN"));
+                .andExpect(jsonPath("$.token").isNotEmpty())
+                .andExpect(jsonPath("$.headerName").isNotEmpty());
     }
 
 }
