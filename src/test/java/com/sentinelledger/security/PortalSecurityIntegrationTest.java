@@ -214,8 +214,8 @@ class PortalSecurityIntegrationTest {
     void browserCsrfTokenCanAuthenticateTheLoginPost() throws Exception {
         var csrfResult = mvc.perform(get("/api/auth/csrf")).andExpect(status().isOk()).andReturn();
         String body = csrfResult.getResponse().getContentAsString();
-        String headerName = body.split("\\"headerName\\":\\"")[1].split("\\"")[0];
-        String token = body.split("\\"token\\":\\"")[1].split("\\"")[0];
+        String headerName = body.split("\"headerName\":\"")[1].split("\"")[0];
+        String token = body.split("\"token\":\"")[1].split("\"")[0];
         var session = (org.springframework.mock.web.MockHttpSession) csrfResult.getRequest().getSession(false);
         mvc.perform(post("/api/auth/login")
                 .session(session)
