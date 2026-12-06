@@ -4,6 +4,7 @@ import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.time.LocalDateTime;
 import java.util.HexFormat;
+import java.util.Locale;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -26,7 +27,10 @@ public class AuthService {
 
     @Transactional
     public String register(CustomerRegistrationRequest request) {
-        String email = request.email().trim().toLowerCase();
+        if (request.password().getBytes(StandardCharsets.UTF_8).length > 72)
+            throw new IllegalArgumentException("Password must not exceed 72 UTF-8 bytes");
+
+        String email = request.email().trim().toLowerCase(Locale.ROOT);
         if (users.existsByUsernameIgnoreCase(email))
             throw new IllegalArgumentException("An account already exists for this email");
 
