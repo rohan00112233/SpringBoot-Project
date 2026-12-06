@@ -1,5 +1,6 @@
 package com.sentinelledger.security;
 
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
@@ -71,6 +72,16 @@ class PortalSecurityIntegrationTest {
     }
 
     @Test
+    @WithMockUser(roles="ADMIN")
+    void linkedCustomerAccountCannotBeDeleted() throws Exception {
+        mvc.perform(delete("/api/accounts/" + customerAccount.getId()).with(csrf()))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.message").value(
+                        "This record is linked to other data and cannot be changed or deleted."));
+        org.junit.jupiter.api.Assertions.assertTrue(accounts.existsById(customerAccount.getId()));
+    }
+
+    @Test
     @WithMockUser(username="customer@example.com",roles="CUSTOMER")
     void customerCanReadOnlyTheirOwnDashboard() throws Exception {
         mvc.perform(get("/api/customer/me")).andExpect(status().isOk())
@@ -85,6 +96,7 @@ class PortalSecurityIntegrationTest {
     void customerCannotAccessAdminEndpoints() throws Exception {
         mvc.perform(get("/api/admin/customers")).andExpect(status().isForbidden());
     }
+
     @Test
     @WithMockUser(username="customer@example.com",roles="CUSTOMER")
     void customerTransferUsesTheAuthenticatedCustomerAccount() throws Exception {
@@ -138,5 +150,4 @@ class PortalSecurityIntegrationTest {
             .andExpect(status().is3xxRedirection())
             .andExpect(header().string("Location","/admin/login"));
     }
-
 }
