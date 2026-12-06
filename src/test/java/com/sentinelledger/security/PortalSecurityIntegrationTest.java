@@ -209,4 +209,20 @@ class PortalSecurityIntegrationTest {
                 .andExpect(jsonPath("$.headerName").isNotEmpty());
     }
 
+
+    @Test
+    void browserCsrfTokenCanAuthenticateTheLoginPost() throws Exception {
+        var csrfResult = mvc.perform(get("/api/auth/csrf")).andExpect(status().isOk()).andReturn();
+        var tokenJson = new com.fasterxml.jackson.databind.ObjectMapper()
+                .readTree(csrfResult.getResponse().getContentAsString());
+        var session = (org.springframework.mock.web.MockHttpSession) csrfResult.getRequest().getSession(false);
+        mvc.perform(post("/api/auth/login")
+                .session(session)
+                .header(tokenJson.get("headerName").asText(), tokenJson.get("token").asText())
+                .param("username", "customer@example.com")
+                .param("password", "StrongPassword123"))
+            .andExpect(status().is3xxRedirection())
+            .andExpect(header().string("Location", "/customer/dashboard"));
+    }
+
 }
