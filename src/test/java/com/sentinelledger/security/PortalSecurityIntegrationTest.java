@@ -120,6 +120,16 @@ class PortalSecurityIntegrationTest {
     }
 
     @Test
+    void registrationRejectsPasswordsThatExceedBcryptUtf8Limit() {
+        String overLimit = "🔐".repeat(19);
+        org.junit.jupiter.api.Assertions.assertTrue(overLimit.length() <= 72);
+        org.junit.jupiter.api.Assertions.assertTrue(overLimit.getBytes(java.nio.charset.StandardCharsets.UTF_8).length > 72);
+        org.junit.jupiter.api.Assertions.assertThrows(IllegalArgumentException.class,
+                () -> authService.register(new CustomerRegistrationRequest(
+                        "utf8.password@example.com", overLimit, "not-a-valid-code")));
+    }
+
+    @Test
     void customerLoginRedirectsToCustomerPortal() throws Exception {
         mvc.perform(post("/api/auth/login").with(csrf())
                 .param("username","customer@example.com")
