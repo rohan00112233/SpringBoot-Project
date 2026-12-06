@@ -42,12 +42,13 @@ public class AdminService {
 
     @Transactional(readOnly = true)
     public List<CustomerAccountResponse> customers() {
-        return users.findAll().stream().filter(u -> u.getRole()==AppRole.CUSTOMER && u.getAccount()!=null)
+        return users.findAllByRoleAndAccountIsNotNull(AppRole.CUSTOMER).stream()
                 .map(u -> new CustomerAccountResponse(u.getAccount().getId(),
                         u.getAccount().getAccountHolderName(), u.getAccount().getAccountNumber(),
                         u.getAccount().getBalance())).toList();
     }
 
+    @Transactional(readOnly = true)
     public List<FraudAlertResponse> fraudAlerts() {
         return alerts.findAllByOrderByCreatedAtDesc().stream().map(FraudAlertResponse::from).toList();
     }
