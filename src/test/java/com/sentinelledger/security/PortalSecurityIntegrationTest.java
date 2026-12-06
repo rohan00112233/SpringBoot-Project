@@ -160,4 +160,37 @@ class PortalSecurityIntegrationTest {
             .andExpect(status().is3xxRedirection())
             .andExpect(header().string("Location","/admin/login"));
     }
+
+    @Test
+    @WithMockUser(roles="ADMIN")
+    void adminDashboardRendersTheExistingManagementInterface() throws Exception {
+        mvc.perform(get("/admin/dashboard"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("Customer Management")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("Fraud Alerts")));
+    }
+
+    @Test
+    @WithMockUser(username="customer@example.com",roles="CUSTOMER")
+    void customerDashboardRendersCustomerTransferInterface() throws Exception {
+        mvc.perform(get("/customer/dashboard"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("Transfer money")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("My transaction history")));
+    }
+
+    @Test
+    @WithMockUser(roles="CUSTOMER")
+    void customerCannotOpenTheAdminDashboardStaticResourceDirectly() throws Exception {
+        mvc.perform(get("/index.html")).andExpect(status().isForbidden());
+    }
+
+    @Test
+    void csrfEndpointIssuesReadableCookieForTheBrowserPortals() throws Exception {
+        mvc.perform(get("/api/auth/csrf"))
+                .andExpect(status().isOk())
+                .andExpect(cookie().exists("XSRF-TOKEN"))
+                .andExpect(jsonPath("$.headerName").value("X-XSRF-TOKEN"));
+    }
+
 }
