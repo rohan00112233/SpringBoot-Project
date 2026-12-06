@@ -213,12 +213,13 @@ class PortalSecurityIntegrationTest {
     @Test
     void browserCsrfTokenCanAuthenticateTheLoginPost() throws Exception {
         var csrfResult = mvc.perform(get("/api/auth/csrf")).andExpect(status().isOk()).andReturn();
-        var tokenJson = new com.fasterxml.jackson.databind.ObjectMapper()
-                .readTree(csrfResult.getResponse().getContentAsString());
+        String body = csrfResult.getResponse().getContentAsString();
+        String headerName = body.split("\\"headerName\\":\\"")[1].split("\\"")[0];
+        String token = body.split("\\"token\\":\\"")[1].split("\\"")[0];
         var session = (org.springframework.mock.web.MockHttpSession) csrfResult.getRequest().getSession(false);
         mvc.perform(post("/api/auth/login")
                 .session(session)
-                .header(tokenJson.get("headerName").asText(), tokenJson.get("token").asText())
+                .header(headerName, token)
                 .param("username", "customer@example.com")
                 .param("password", "StrongPassword123"))
             .andExpect(status().is3xxRedirection())
