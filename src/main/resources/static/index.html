@@ -264,6 +264,8 @@ td { color: #39465b; }
     <button class="nav-btn" data-page="accounts">▣ &nbsp; Accounts</button>
     <button class="nav-btn" data-page="transfer">⇄ &nbsp; Transfer Money</button>
     <button class="nav-btn" data-page="transactions">▤ &nbsp; Transactions</button>
+    <button class="nav-btn" data-page="customers">♙ &nbsp; Customers</button>
+    <button class="nav-btn" data-page="fraud">⚑ &nbsp; Fraud Alerts</button>
 
     <div class="nav-label">SYSTEM</div>
     <button class="nav-btn" onclick="loadData()">↻ &nbsp; Refresh Data</button>
@@ -273,7 +275,7 @@ td { color: #39465b; }
 
 <header class="topbar">
     <h2 id="pageTitle">Overview</h2>
-    <div class="profile">● &nbsp; Admin Dashboard</div>
+    <div class="profile">● &nbsp; Admin Portal &nbsp; <button class="secondary-btn" onclick="logout()">Sign out</button></div>
 </header>
 
 <div class="content">
@@ -373,7 +375,7 @@ td { color: #39465b; }
                     <th>ID</th>
                     <th>Account Holder</th>
                     <th>Account Number</th>
-                    <th>Balance</th>
+                    <th>Balance</th><th>Customer invitation</th>
                 </tr>
                 </thead>
                 <tbody id="accountsTable">
@@ -461,6 +463,21 @@ td { color: #39465b; }
     </div>
 </section>
 
+<!-- CUSTOMERS -->
+<section id="customers" class="section">
+    <div class="welcome"><div><h1>Customer Management</h1><p>View linked customer profiles and issue one-time activation invitations.</p></div><button class="secondary-btn" onclick="loadCustomers()">↻ Refresh</button></div>
+    <div class="panel"><div class="panel-header"><h3>Registered Customers</h3></div>
+        <div class="table-wrap"><table><thead><tr><th>Account ID</th><th>Customer</th><th>Account Number</th><th>Balance</th></tr></thead><tbody id="customersTable"><tr><td colspan="4" class="empty">Loading customers...</td></tr></tbody></table></div>
+    </div>
+    <div class="panel"><h3>Customer onboarding</h3><p class="profile">Create a bank account first, then use its account row in Account Management to generate an invitation code. The code is shown once and expires after 24 hours.</p></div>
+</section>
+
+<!-- FRAUD ALERTS -->
+<section id="fraud" class="section">
+    <div class="welcome"><div><h1>Fraud Monitoring</h1><p>Review blocked high-value transfer attempts.</p></div><button class="secondary-btn" onclick="loadFraudAlerts()">↻ Refresh</button></div>
+    <div class="panel"><div class="table-wrap"><table><thead><tr><th>Time</th><th>Sender ID</th><th>Receiver ID</th><th>Amount</th><th>Reason</th><th>Review</th></tr></thead><tbody id="fraudTable"><tr><td colspan="6" class="empty">Loading alerts...</td></tr></tbody></table></div></div>
+</section>
+
 </div>
 </main>
 </div>
@@ -492,13 +509,25 @@ function notify(message, type) {
     window.scrollTo({ top: 0, behavior: "smooth" });
 }
 
+let csrfState = null;
+
+async function csrf() {
+    const response = await fetch(API + "/auth/csrf", {credentials: "same-origin"});
+    if (!response.ok) throw new Error("Unable to initialize secure request");
+    csrfState = await response.json();
+    return csrfState;
+}
+
 async function request(url, options = {}) {
+    const method = (options.method || "GET").toUpperCase();
+    const headers = {"Content-Type": "application/json", ...(options.headers || {})};
+    if (method !== "GET" && method !== "HEAD") {
+        const token = csrfState || await csrf();
+        headers[token.headerName] = token.token;
+    }
     const response = await fetch(API + url, {
         ...options,
-        headers: {
-            "Content-Type": "application/json",
-            ...(options.headers || {})
-        }
+        headers
     });
 
     if (!response.ok) {
@@ -533,7 +562,9 @@ function showPage(page) {
         overview: "Overview",
         accounts: "Account Management",
         transfer: "Money Transfer",
-        transactions: "Transaction History"
+        transactions: "Transaction History",
+        customers: "Customer Management",
+        fraud: "Fraud Monitoring"
     };
 
     document.getElementById("pageTitle").textContent = titles[page];
@@ -557,7 +588,7 @@ async function loadAccounts() {
     const table = document.getElementById("accountsTable");
 
     if (accounts.length === 0) {
-        table.innerHTML = '<tr><td colspan="4" class="empty">No accounts found. Create your first account.</td></tr>';
+        table.innerHTML = '<tr><td colspan="5" class="empty">No accounts found. Create your first account.</td></tr>';
     } else {
         table.innerHTML = accounts.map(account => `
             <tr>
@@ -565,6 +596,7 @@ async function loadAccounts() {
                 <td>${safe(account.accountHolderName)}</td>
                 <td>${safe(account.accountNumber)}</td>
                 <td><strong>${money(account.balance)}</strong></td>
+                <td><button class="secondary-btn" onclick="createInvitation(${Number(account.id)})">Invite customer</button></td>
             </tr>
         `).join("");
     }
@@ -622,9 +654,40 @@ async function loadTransactions() {
     '<tr><td colspan="5" class="empty">No transactions yet.</td></tr>';
 }
 
+async function loadCustomers() {
+    const customers = await request("/admin/customers");
+    const table = document.getElementById("customersTable");
+    table.innerHTML = customers.length ? customers.map(c => `<tr><td>${safe(c.id)}</td><td>${safe(c.accountHolderName)}</td><td>${safe(c.accountNumber)}</td><td>${money(c.balance)}</td></tr>`).join("") : '<tr><td colspan="4" class="empty">No customer logins registered yet.</td></tr>';
+}
+
+async function loadFraudAlerts() {
+    const alerts = await request("/admin/fraud-alerts");
+    const table = document.getElementById("fraudTable");
+    table.innerHTML = alerts.length ? alerts.map(a => `<tr><td>${safe(new Date(a.createdAt).toLocaleString())}</td><td>${safe(a.senderAccountId)}</td><td>${safe(a.receiverAccountId)}</td><td>${money(a.amount)}</td><td>${safe(a.reason)}</td><td>${a.reviewed ? "Reviewed" : '<button class="secondary-btn" onclick="reviewAlert('+Number(a.id)+')">Mark reviewed</button>'}</td></tr>`).join("") : '<tr><td colspan="6" class="empty">No fraud alerts recorded.</td></tr>';
+}
+
+async function createInvitation(accountId) {
+    try {
+        const result = await request("/admin/accounts/" + accountId + "/invitation", {method:"POST"});
+        notify("One-time activation code for account " + result.accountNumber + ": " + result.activationCode + " — expires " + new Date(result.expiresAt).toLocaleString() + ". Copy it now; it will not be displayed again.", "success");
+        await loadCustomers();
+    } catch(error) { notify("Unable to create invitation: " + error.message, "error"); }
+}
+
+async function reviewAlert(id) {
+    try { await request("/admin/fraud-alerts/" + id + "/review", {method:"POST"}); await loadFraudAlerts(); }
+    catch(error) { notify("Unable to update alert: " + error.message, "error"); }
+}
+
+async function logout() {
+    try { await request("/auth/logout", {method:"POST"}); location.href="/admin/login"; }
+    catch(error) { notify("Unable to sign out: " + error.message, "error"); }
+}
+
 async function loadData() {
     try {
-        await Promise.all([loadAccounts(), loadTransactions()]);
+        await csrf();
+        await Promise.all([loadAccounts(), loadTransactions(), loadCustomers(), loadFraudAlerts()]);
     } catch (error) {
         notify("Unable to load dashboard data: " + error.message, "error");
     }

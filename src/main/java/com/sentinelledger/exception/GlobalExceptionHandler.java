@@ -4,6 +4,7 @@ import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
 
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -15,9 +16,7 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(ResourceNotFoundException.class)
     @ResponseStatus(HttpStatus.NOT_FOUND)
-    public Map<String, Object> handleResourceNotFound(
-            ResourceNotFoundException exception) {
-
+    public Map<String, Object> handleResourceNotFound(ResourceNotFoundException exception) {
         return Map.of(
                 "timestamp", LocalDateTime.now(),
                 "status", 404,
@@ -28,9 +27,7 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(IllegalArgumentException.class)
     @ResponseStatus(HttpStatus.BAD_REQUEST)
-    public Map<String, Object> handleIllegalArgumentException(
-            IllegalArgumentException exception) {
-
+    public Map<String, Object> handleIllegalArgumentException(IllegalArgumentException exception) {
         return Map.of(
                 "timestamp", LocalDateTime.now(),
                 "status", 400,
@@ -39,24 +36,31 @@ public class GlobalExceptionHandler {
         );
     }
 
+    @ExceptionHandler(DataIntegrityViolationException.class)
+    @ResponseStatus(HttpStatus.CONFLICT)
+    public Map<String, Object> handleDataIntegrityViolation(DataIntegrityViolationException exception) {
+        return Map.of(
+                "timestamp", LocalDateTime.now(),
+                "status", 409,
+                "error", "Conflict",
+                "message", "This record is linked to other data and cannot be changed or deleted."
+        );
+    }
 
-@ExceptionHandler(MethodArgumentNotValidException.class)
-@ResponseStatus(HttpStatus.BAD_REQUEST)
-public Map<String, Object> handleValidationException(
-        MethodArgumentNotValidException exception) {
+    @ExceptionHandler(MethodArgumentNotValidException.class)
+    @ResponseStatus(HttpStatus.BAD_REQUEST)
+    public Map<String, Object> handleValidationException(MethodArgumentNotValidException exception) {
+        List<String> errors = exception.getBindingResult()
+                .getFieldErrors()
+                .stream()
+                .map(error -> error.getField() + ": " + error.getDefaultMessage())
+                .toList();
 
-    List<String> errors = exception.getBindingResult()
-            .getFieldErrors()
-            .stream()
-            .map(error -> error.getField() + ": " + error.getDefaultMessage())
-            .toList();
-
-    return Map.of(
-            "timestamp", LocalDateTime.now(),
-            "status", 400,
-            "error", "Bad Request",
-            "messages", errors
-    );
-}
-
+        return Map.of(
+                "timestamp", LocalDateTime.now(),
+                "status", 400,
+                "error", "Bad Request",
+                "messages", errors
+        );
+    }
 }

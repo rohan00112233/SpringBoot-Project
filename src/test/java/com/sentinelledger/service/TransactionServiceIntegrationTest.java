@@ -23,6 +23,9 @@ import com.sentinelledger.entity.LedgerEntry;
 import com.sentinelledger.repository.AccountRepository;
 import com.sentinelledger.repository.TransactionRepository;
 import com.sentinelledger.repository.LedgerEntryRepository;
+import com.sentinelledger.repository.FraudAlertRepository;
+import com.sentinelledger.repository.AppUserRepository;
+import com.sentinelledger.repository.CustomerInvitationRepository;
 
 @SpringBootTest
 @ActiveProfiles("test")
@@ -40,6 +43,15 @@ class TransactionServiceIntegrationTest {
     @Autowired
     private LedgerEntryRepository ledgerEntryRepository;
 
+    @Autowired
+    private FraudAlertRepository fraudAlertRepository;
+
+    @Autowired
+    private AppUserRepository appUserRepository;
+
+    @Autowired
+    private CustomerInvitationRepository customerInvitationRepository;
+
     private Account sender;
     private Account receiver;
 
@@ -47,6 +59,9 @@ class TransactionServiceIntegrationTest {
     void setUp() {
         // Clear test data in foreign-key order.
         ledgerEntryRepository.deleteAll();
+        fraudAlertRepository.deleteAll();
+        customerInvitationRepository.deleteAll();
+        appUserRepository.deleteAll();
         transactionRepository.deleteAll();
         accountRepository.deleteAll();
 
@@ -212,4 +227,23 @@ class TransactionServiceIntegrationTest {
             executor.shutdownNow();
         }
     }
+    @Test
+    void shouldRecordFraudAlertAndRejectHighValueTransfer() {
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> transactionService.createTransaction(
+                        createTransfer(new BigDecimal("50000.01"))
+                )
+        );
+
+        assertEquals(1, fraudAlertRepository.count());
+        assertEquals(0, transactionRepository.count());
+        assertEquals(0, ledgerEntryRepository.count());
+
+        Account unchangedSender = accountRepository.findById(sender.getId()).orElseThrow();
+        Account unchangedReceiver = accountRepository.findById(receiver.getId()).orElseThrow();
+        assertEquals(new BigDecimal("7700.00"), unchangedSender.getBalance());
+        assertEquals(new BigDecimal("12300.00"), unchangedReceiver.getBalance());
+    }
+
 }
