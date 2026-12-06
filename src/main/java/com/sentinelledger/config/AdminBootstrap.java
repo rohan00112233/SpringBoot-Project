@@ -1,5 +1,7 @@
 package com.sentinelledger.config;
 
+import java.nio.charset.StandardCharsets;
+import java.util.Locale;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.ApplicationRunner;
 import org.springframework.context.annotation.Bean;
@@ -17,9 +19,10 @@ public class AdminBootstrap {
             @Value("${APP_ADMIN_PASSWORD:}") String password) {
         return args -> {
             if (username.isBlank() && password.isBlank()) return;
-            if (username.isBlank() || password.length() < 12)
-                throw new IllegalStateException("Set both APP_ADMIN_USERNAME and an APP_ADMIN_PASSWORD of at least 12 characters");
-            String normalized=username.trim().toLowerCase();
+            if (username.isBlank() || password.length() < 12
+                    || password.getBytes(StandardCharsets.UTF_8).length > 72)
+                throw new IllegalStateException("Set both APP_ADMIN_USERNAME and an APP_ADMIN_PASSWORD between 12 and 72 UTF-8 bytes");
+            String normalized=username.trim().toLowerCase(Locale.ROOT);
             var existing=users.findByUsernameIgnoreCase(normalized);
             if (existing.isPresent()) {
                 if (existing.get().getRole()!=AppRole.ADMIN)
