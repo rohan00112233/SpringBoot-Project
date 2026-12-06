@@ -26,14 +26,15 @@ public class AdminService {
 
     @Transactional
     public InvitationResponse invite(Long accountId) {
-        Account account=accounts.findById(accountId)
+        Account account=accounts.findByIdForUpdate(accountId)
                 .orElseThrow(() -> new ResourceNotFoundException("Account not found"));
-        if (users.findAll().stream().anyMatch(u -> u.getAccount()!=null && u.getAccount().getId().equals(accountId)))
+        if (users.existsByAccount_Id(accountId))
             throw new IllegalArgumentException("A customer login already exists for this account");
+
         String code=Base64.getUrlEncoder().withoutPadding().encodeToString(random.generateSeed(32));
         String hash=AuthService.hash(code);
         LocalDateTime expires=LocalDateTime.now().plusHours(24);
-        CustomerInvitation existing=invitations.findByAccountIdAndUsedFalse(accountId).orElse(null);
+        CustomerInvitation existing=invitations.findByAccountIdAndUsedFalseForUpdate(accountId).orElse(null);
         if (existing==null) invitations.save(new CustomerInvitation(hash, account, expires));
         else existing.renew(hash, expires);
         return new InvitationResponse(accountId, account.getAccountNumber(), code, expires);
